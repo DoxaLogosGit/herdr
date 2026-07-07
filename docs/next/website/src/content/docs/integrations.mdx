@@ -26,6 +26,7 @@ herdr integration install hermes
 herdr integration install qodercli
 herdr integration install cursor
 herdr integration install mastracode
+herdr integration install tallow
 ```
 
 ## Uninstall integrations
@@ -45,6 +46,7 @@ herdr integration uninstall hermes
 herdr integration uninstall qodercli
 herdr integration uninstall cursor
 herdr integration uninstall mastracode
+herdr integration uninstall tallow
 ```
 
 ## How Herdr uses integrations
@@ -95,6 +97,24 @@ Herdr writes the bundled extension to:
 If `PI_CODING_AGENT_DIR` is set, Herdr writes to `$PI_CODING_AGENT_DIR/extensions/herdr-omp-agent-state.ts` instead. The extensions directory must already exist. Uninstall removes only that extension file.
 
 The OMP integration reports `omp` as the agent label, lifecycle state, and native session identity through Herdr's socket API. It does not require native process detection for the `omp` executable, and Herdr can resume an OMP pane with `omp --resume=<session>` after a server restart.
+
+## Tallow
+
+Install the Tallow integration:
+
+```bash
+herdr integration install tallow
+```
+
+Herdr writes the bundled extension to:
+
+```text
+~/.tallow/extensions/herdr-agent-state.ts
+```
+
+If `TALLOW_HOME` is set, Herdr writes to `$TALLOW_HOME/extensions/herdr-agent-state.ts` instead. The extensions directory must already exist. Uninstall removes only that extension file.
+
+Tallow is built on pi. The integration reports `tallow` as the agent label and lifecycle state (working, idle, and blocked while Tallow's `ask_user_question` tool is waiting on you) through Herdr's socket API. Herdr also detects the `tallow` process directly, so state still surfaces even before the extension is installed.
 
 ## Claude Code
 

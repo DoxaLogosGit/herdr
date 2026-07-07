@@ -61,6 +61,7 @@ pub enum Agent {
     Hermes,
     Kilo,
     Qodercli,
+    Tallow,
 }
 
 impl Agent {
@@ -108,6 +109,7 @@ pub fn agent_label(agent: Agent) -> &'static str {
         Agent::Hermes => "hermes",
         Agent::Kilo => "kilo",
         Agent::Qodercli => "qodercli",
+        Agent::Tallow => "tallow",
     }
 }
 
@@ -134,6 +136,7 @@ pub fn parse_agent_label(agent: &str) -> Option<Agent> {
         "hermes" | "hermes-agent" => Some(Agent::Hermes),
         "kilo" | "kilo-code" | "kilo code" => Some(Agent::Kilo),
         "qodercli" | "qoderclicn" | "qoder" | "qodercn" => Some(Agent::Qodercli),
+        "tallow" => Some(Agent::Tallow),
         _ => None,
     }
 }
@@ -164,6 +167,7 @@ pub fn identify_agent(process_name: &str) -> Option<Agent> {
         "hermes" | "hermes-agent" => Some(Agent::Hermes),
         "kilo" | "kilo-code" | "kilo code" => Some(Agent::Kilo),
         "qodercli" | "qoderclicn" | "qoder" | "qodercn" => Some(Agent::Qodercli),
+        "tallow" => Some(Agent::Tallow),
         _ => None,
     }
 }
@@ -498,6 +502,9 @@ fn agent_name_from_known_package_path(path: &str) -> Option<String> {
             ]
         {
             return Some(agent_label(Agent::Pi).to_string());
+        }
+        if window == ["node_modules", "@dungle-scrubs", "tallow", "dist", "cli"] {
+            return Some(agent_label(Agent::Tallow).to_string());
         }
     }
     None
@@ -860,6 +867,58 @@ mod tests {
         };
 
         assert_eq!(identify_agent_in_job(&job), None);
+    }
+
+    #[test]
+    fn tallow_agent_label_and_parsing_roundtrip() {
+        assert_eq!(agent_label(Agent::Tallow), "tallow");
+        assert_eq!(parse_agent_label("tallow"), Some(Agent::Tallow));
+        assert_eq!(identify_agent("tallow"), Some(Agent::Tallow));
+        assert_eq!(identify_agent("Tallow"), Some(Agent::Tallow));
+    }
+
+    #[test]
+    fn tallow_uses_hook_authority_without_full_lifecycle_or_screen_manifest() {
+        // Tallow follows the claude pattern: the installed hook reports state,
+        // but it is not granted full lifecycle authority (so a future screen
+        // manifest can override to Blocked), and it has no bundled manifest yet.
+        assert!(!full_lifecycle_hook_authority("herdr:tallow", "tallow"));
+        assert!(!Agent::SCREEN_MANIFEST_AGENTS.contains(&Agent::Tallow));
+    }
+
+    #[test]
+    fn identify_agent_in_job_detects_tallow_by_process_name() {
+        // Real /proc shape: the bun-installed `tallow` bin reports comm/argv0
+        // `tallow` even though it runs under node.
+        let job = crate::platform::ForegroundJob {
+            process_group_id: 123,
+            processes: vec![foreground_process(123, "tallow", &["tallow"])],
+        };
+
+        assert_eq!(
+            identify_agent_in_job(&job),
+            Some((Agent::Tallow, "tallow".to_string()))
+        );
+    }
+
+    #[test]
+    fn identify_agent_in_job_detects_node_wrapped_tallow_package_cli() {
+        let job = crate::platform::ForegroundJob {
+            process_group_id: 123,
+            processes: vec![foreground_process(
+                123,
+                "node",
+                &[
+                    "node",
+                    "/home/user/.bun/install/global/node_modules/@dungle-scrubs/tallow/dist/cli.js",
+                ],
+            )],
+        };
+
+        assert_eq!(
+            identify_agent_in_job(&job),
+            Some((Agent::Tallow, "tallow".to_string()))
+        );
     }
 
     #[test]

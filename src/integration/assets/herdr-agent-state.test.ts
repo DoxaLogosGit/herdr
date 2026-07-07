@@ -41,6 +41,7 @@ afterEach(async () => {
 const integrations = [
   { name: "Pi", modulePath: "./pi/herdr-agent-state.ts" },
   { name: "Oh My Pi", modulePath: "./omp/herdr-agent-state.ts" },
+  { name: "Tallow", modulePath: "./tallow/herdr-agent-state.ts" },
 ] as const;
 
 function importFresh(modulePath: string) {
